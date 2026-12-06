@@ -10,7 +10,7 @@ const TRAITS = {
 };
 const TYPES = ['Ocean','Verdant','Desert','Ice','Barren','Crystal','Gas Giant'];
 const ROMAN = ['I','II','III','IV','V'];
-const MAP_POS = [[150,150],[390,105],[640,150],[850,110],[210,360],[470,330],[760,360],[330,560],[680,560]];
+const MAP_POS = [[150,150],[390,105],[640,150],[850,110],[210,350],[470,320],[760,350],[330,500],[680,500]];
 export function systemName(rng, used) {
   let name = '';
   do { name = pick(rng, FIRST) + pick(rng, SECOND); } while (used.has(name));

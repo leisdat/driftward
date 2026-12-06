@@ -12,14 +12,14 @@ export function applyShot(state, name) {
     sys.planets.forEach((p,i)=>{ p.scanned = i<2; });
     const hero = sys.planets.find(p=>p.type==='Verdant') || sys.planets[0];
     hero.type='Verdant'; hero.trait='glass forests'; hero.ringed=true; hero.radius=66; hero.scanned=false;
-    state.planetPos[hero.id]={x:590,y:300};
+    state.planetPos[hero.id]={x:590,y:278};
     sys.planets.filter(p=>p!==hero).slice(0,3).forEach((p,i)=>{ const pos=[[250,480],[820,180],[840,470]][i]; state.planetPos[p.id]={x:pos[0],y:pos[1]}; if(p.radius>44) p.radius=36; });
     state.ship.x=435; state.ship.y=385; state.ship.angle=-0.35;
     state.scanning=hero.id; state.scanProgress=0.7; state.nearPlanet=hero;
     if(name==='scan'){
       const ruined = sys.planets.find(p=>p.hasFragment) || sys.planets[sys.planets.length-1];
       ruined.scanned=true; state.card=ruined; state.scanning=null; state.scanProgress=0;
-      state.log.unshift('Sol 14 \u2014 Saros ruin: colony beacon found. Signal Fragment detected.');
+      state.log.unshift('Sol 14 \u2014 Veyra ruin: colony beacon found. Signal Fragment detected.');
     }
   }
   if (name === 'map') {

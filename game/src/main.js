@@ -23,8 +23,8 @@ function dist(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
 function currentPlanets(){ return state.galaxy.systems[state.currentSystem].planets; }
 function nearestPlanet(){
   let best=null, bd=1e9;
-  for(const p of currentPlanets()){ const pos=planetScreenPos(p, state.tick); const d=dist(state.ship,pos); if(d<bd){bd=d;best={planet:p,pos,d};} }
-  return bd < (best.planet.radius+58) ? best : null;
+  for(const p of currentPlanets()){ const pos=(state.planetPos && state.planetPos[p.id]) || planetScreenPos(p, state.tick); const d=dist(state.ship,pos); if(d<bd){bd=d;best={planet:p,pos,d};} }
+  return best && bd < (best.planet.radius+58) ? best : null;
 }
 function jumpTo(id){
   const cur=state.galaxy.systems[state.currentSystem];
@@ -66,8 +66,10 @@ function actions(){
   // gate dock
   if(state.galaxy.systems[state.currentSystem].isGate && state.fragments>=3){ state.view='end'; state.outcome='win'; }
 }
+const isStagedShot = Boolean(params.get('shot'));
 function update(dt){
   state.tick++;
+  if (isStagedShot) return;
   if(state.view==='title' && input.keys.has('Enter')){ state.view='system'; input.keys.delete('Enter'); }
   if(state.view==='end' && input.keys.has('Enter')){ const s=createState(state.seed+state.sol); s.view='system'; seedLog(s); state=s; return; }
   if(state.view==='map'){

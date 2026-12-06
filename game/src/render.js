@@ -22,7 +22,7 @@ export function drawPlanet(ctx,x,y,r,planet,large=false){
   if(planet.ringed){ ctx.strokeStyle='rgba(242,234,216,0.75)'; ctx.lineWidth=large?5:3; ctx.beginPath(); ctx.ellipse(x,y,r*1.55,r*0.42,-0.25,0,Math.PI*2); ctx.stroke(); }
   ctx.strokeStyle='rgba(255,255,255,0.25)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke();
 }
-function drawShip(ctx,x,y,angle){
+function drawShip(ctx,x,y,angle,hideLabel=false){
   ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
   ctx.fillStyle='rgba(87,215,255,0.18)'; ctx.beginPath(); ctx.arc(0,0,26,0,Math.PI*2); ctx.fill();
   ctx.fillStyle='#f0b429'; ctx.beginPath(); ctx.moveTo(18,0); ctx.lineTo(-12,-10); ctx.lineTo(-7,0); ctx.lineTo(-12,10); ctx.closePath(); ctx.fill();
@@ -30,7 +30,7 @@ function drawShip(ctx,x,y,angle){
   ctx.fillStyle='#57d7ff'; ctx.beginPath(); ctx.arc(4,0,3,0,Math.PI*2); ctx.fill();
   ctx.fillStyle='#ff9a3c'; ctx.beginPath(); ctx.moveTo(-12,0); ctx.lineTo(-22,-4); ctx.lineTo(-26,0); ctx.lineTo(-22,4); ctx.closePath(); ctx.fill();
   ctx.restore();
-  ctx.fillStyle='#f2ead8'; ctx.font='700 12px system-ui'; ctx.textAlign='center'; ctx.fillText('KESTREL',x,y+38); ctx.textAlign='left';
+  if (!hideLabel) { ctx.fillStyle='#f2ead8'; ctx.font='700 12px system-ui'; ctx.textAlign='center'; ctx.fillText('KESTREL',x,y+38); ctx.textAlign='left'; }
 }
 function drawLog(ctx,state,x,y,w,title='SURVEY LOG'){
   panel(ctx,x,y,w,118,'rgba(10,20,44,0.92)');
@@ -99,13 +99,13 @@ function renderSystem(ctx,state){
   if(sys.isGate){ ctx.strokeStyle=COLORS.amber; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(760,200,52,0,Math.PI*2); ctx.stroke(); ctx.fillStyle=COLORS.amber; ctx.font='700 13px system-ui'; ctx.fillText('MERIDIAN GATE',690,275); }
   // asteroids
   ctx.fillStyle='#8a7f72'; for(let i=0;i<7;i++){ const ax=180+((i*113+state.tick*0.15*(i%3+1))%720), ay=520+((i*37)%90); ctx.beginPath(); ctx.arc(ax,ay,6+(i%4)*3,0,Math.PI*2); ctx.fill(); }
-  ctx.fillStyle=COLORS.muted; ctx.font='11px system-ui'; ctx.fillText('ASTEROID DRIFT \u2014 collision costs Hull',180,640);
+  ctx.fillStyle=COLORS.muted; ctx.font='11px system-ui'; ctx.fillText('ASTEROID DRIFT \u2014 collision costs Hull',24,652);
   // planets
-  for(const p of sys.planets){ const pos=state.planetPos?.[p.id]||planetScreenPos(p,state.tick); drawPlanet(ctx,pos.x,pos.y,p.radius,p); ctx.fillStyle= p.scanned?COLORS.cream:COLORS.muted; ctx.font='700 12px system-ui'; ctx.textAlign='center'; ctx.fillText(p.name,pos.x,pos.y+p.radius+18); ctx.font='11px system-ui'; ctx.fillStyle=COLORS.cyan; ctx.fillText(p.scanned?p.type:'? uncharted',pos.x,pos.y+p.radius+33); ctx.textAlign='left';
+  for(const p of sys.planets){ const pos=state.planetPos?.[p.id]||planetScreenPos(p,state.tick); drawPlanet(ctx,pos.x,pos.y,p.radius,p); const labelLift = state.scanning===p.id ? 22 : 0; ctx.fillStyle= p.scanned?COLORS.cream:COLORS.muted; ctx.font='700 12px system-ui'; ctx.textAlign='center'; ctx.fillText(p.name,pos.x,pos.y+p.radius+18+labelLift); ctx.font='11px system-ui'; ctx.fillStyle=COLORS.cyan; ctx.fillText(p.scanned?p.type:'? uncharted',pos.x,pos.y+p.radius+33+labelLift); ctx.textAlign='left';
     if(state.scanning===p.id){ ctx.strokeStyle=COLORS.cyan; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(pos.x,pos.y,p.radius+16,-Math.PI/2,-Math.PI/2+Math.PI*2*state.scanProgress); ctx.stroke(); ctx.fillStyle=COLORS.cyan; ctx.font='700 13px system-ui'; ctx.textAlign='center'; ctx.fillText(`SCANNING ${Math.round(state.scanProgress*100)}%`,pos.x,pos.y-p.radius-24); ctx.textAlign='left'; }
   }
   drawShip(ctx,state.ship.x,state.ship.y,state.ship.angle);
-  if(state.nearPlanet){ ctx.fillStyle='rgba(10,20,44,0.92)'; ctx.strokeStyle=COLORS.cyan; ctx.fillRect(300,586,380,48); ctx.strokeRect(300,586,380,48); ctx.fillStyle=COLORS.cream; ctx.font='700 13px system-ui'; ctx.fillText(state.nearPlanet.scanned?` ${state.nearPlanet.name} \u2014 H harvest  \u2022  E rescan`:` ${state.nearPlanet.name} \u2014 Hold E to scan`,312,615); }
+  if(state.nearPlanet){ ctx.fillStyle='rgba(10,20,44,0.92)'; ctx.strokeStyle=COLORS.cyan; ctx.fillRect(300,598,380,44); ctx.strokeRect(300,598,380,44); ctx.fillStyle=COLORS.cream; ctx.font='700 13px system-ui'; ctx.fillText(state.nearPlanet.scanned?` ${state.nearPlanet.name} \u2014 H harvest  \u2022  E rescan`:` ${state.nearPlanet.name} \u2014 Hold E to scan`,312,626); }
 }
 function renderMap(ctx,state){
   ctx.fillStyle=COLORS.amber; ctx.font='700 28px Georgia, serif'; ctx.fillText('SECTOR CHART \u2014 VEYRA REACHES',28,44);
@@ -116,7 +116,7 @@ function renderMap(ctx,state){
     ctx.beginPath(); ctx.arc(x,y, cur?26:20,0,Math.PI*2); ctx.fillStyle= sys.isGate&&!state.gateRevealed?'#1a2c52': sys.charted?'#f0b429':'#2a4a7a'; ctx.fill(); ctx.strokeStyle= sel?'#57d7ff': cur?'#fff':'#9db2d1'; ctx.lineWidth=sel?4:2; ctx.stroke();
     ctx.fillStyle= sys.charted?'#111':'#f2ead8'; ctx.font='700 12px system-ui'; ctx.textAlign='center'; ctx.fillText(sys.isGate&&!state.gateRevealed?'?':String(sys.planets.length),x,y+4);
     ctx.fillStyle=COLORS.cream; ctx.font='700 13px system-ui'; ctx.fillText(sys.isGate&&!state.gateRevealed?'Unknown Signal':sys.name,x,y+42); ctx.textAlign='left';
-    if(cur) drawShip(ctx,x,y-44, -0.4);
+    if(cur) drawShip(ctx,x,y-44, -0.4, true);
   }
   const sel=state.galaxy.systems[state.selectedSystem];
   panel(ctx,920,92,332,360);
@@ -151,7 +151,9 @@ function renderEnd(ctx,state){
   panel(ctx,240,90,800,620,'rgba(13,26,54,0.97)');
   ctx.textAlign='center';
   ctx.fillStyle=COLORS.amber; ctx.font='700 42px Georgia, serif'; ctx.fillText(state.outcome==='win'?'THE WAY HOME IS OPEN':'THE KESTREL IS LOST',640,170);
-  ctx.fillStyle=COLORS.cream; ctx.font='18px system-ui'; ctx.fillText(state.outcome==='win'?'All three Signal Fragments recovered. The Meridian Gate unfolds \u2014 Port Meridian answers on the comm.':'The survey ends here, but the log survives for the next Kestrel.',640,208);
+  ctx.fillStyle=COLORS.cream; ctx.font='18px system-ui';
+  if (state.outcome==='win') { ctx.fillText('All three Signal Fragments recovered.',640,204); ctx.fillText('The Meridian Gate unfolds \u2014 Port Meridian answers.',640,230); }
+  else ctx.fillText('The survey ends here, but the log survives for the next Kestrel.',640,208);
   ctx.textAlign='left';
   const stats=[['Voyage length',`${state.sol} sols`],['Systems charted',`${state.chartedCount} / 9`],['Planets charted',String(state.planetsCharted)],['Data gathered',String(state.data)],['Salvage collected',String(state.salvage)],['Signal Fragments',`${state.fragments} / 3`],['Hull remaining',`${Math.round(state.hull)}%`],['Fuel remaining',`${Math.round(state.fuel)}`]];
   stats.forEach((s,i)=>{ const y=270+i*34; ctx.fillStyle=COLORS.muted; ctx.font='15px system-ui'; ctx.fillText(s[0],330,y); ctx.fillStyle=COLORS.cream; ctx.font='700 17px system-ui'; ctx.textAlign='right'; ctx.fillText(s[1],950,y); ctx.textAlign='left'; ctx.strokeStyle='rgba(120,160,220,0.25)'; ctx.beginPath(); ctx.moveTo(330,y+10); ctx.lineTo(950,y+10); ctx.stroke(); });
